@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Goal Planner – FinTrust Creations</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+--green-dark:#2e7d32;
+--green-light:#9ccc65;
+--accent-thumb:#4caf50;
+--bar-fill:#000;
+--bar-bg:#e0e0e0;
+}
+
+body{
+margin:0;
+background:#f7f7f7;
+font-family:"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+.calculator{
+max-width:420px;
+margin:15px auto;
+background:#fff;
+border-radius:10px;
+box-shadow:0 6px 18px rgba(0,0,0,0.08);
+overflow:hidden;
+}
+
+.header{
+display:flex;
+align-items:center;
+padding:12px;
+border-bottom:1px solid #eee;
+}
+
+.round-logo{
+width:60px;
+height:60px;
+border-radius:50%;
+background:linear-gradient(135deg,var(--green-dark),var(--green-light));
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+color:#fff;
+font-weight:700;
+margin-right:10px;
+}
+
+.logo-initials{font-size:18px;}
+.logo-text{font-size:9px;}
+
+.header h1{
+margin:0;
+font-size:18px;
+font-weight:500;
+}
+
+.fields{padding:15px;}
+
+.field{margin-bottom:20px;}
+
+.field label{
+font-weight:600;
+font-size:14px;
+display:block;
+margin-bottom:8px;
+}
+
+.input-group{
+display:flex;
+border:1px solid #ccc;
+border-radius:6px;
+overflow:hidden;
+}
+
+.input-group span{
+background:#eee;
+padding:10px;
+font-weight:600;
+}
+
+.input-group input{
+border:none;
+width:100%;
+padding:10px;
+font-size:16px;
+outline:none;
+}
+
+.range{
+width:100%;
+margin-top:10px;
+height:8px;
+appearance:none;
+border-radius:4px;
+background:linear-gradient(to right,var(--bar-fill) 0%,var(--bar-bg) 0%);
+}
+
+.range::-webkit-slider-thumb{
+appearance:none;
+width:22px;
+height:22px;
+border-radius:50%;
+background:var(--accent-thumb);
+border:3px solid #fff;
+box-shadow:0 0 5px rgba(0,0,0,0.3);
+cursor:pointer;
+}
+
+.result-header{
+background:#b4e49a;
+text-align:center;
+padding:12px;
+font-weight:600;
+position:relative;
+}
+
+#resetBtn{
+display:none;
+position:absolute;
+right:10px;
+top:50%;
+transform:translateY(-50%);
+background:#2e7d32;
+color:#fff;
+border:none;
+padding:5px 10px;
+border-radius:5px;
+cursor:pointer;
+}
+
+.result-row{
+padding:15px;
+border-bottom:1px solid #eee;
+}
+
+.result-row .value{
+font-size:22px;
+font-weight:700;
+margin-top:5px;
+display:block;
+}
+
+.chart-container{
+width:260px;
+height:240px;
+margin:20px auto;
+position:relative;
+}
+
+.chart-center{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-weight:600;
+}
+
+.table-wrapper{
+max-height:250px;
+overflow:auto;
+margin:10px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+font-size:13px;
+}
+
+th,td{
+padding:6px;
+border-bottom:1px solid #eee;
+text-align:center;
+}
+
+</style>
+</head>
+<body>
+
+<div class="calculator">
+
+<div class="header">
+<div class="round-logo">
+<span class="logo-initials">FC</span>
+<span class="logo-text">FinTrust</span>
+</div>
+<h1>Goal Planner</h1>
+</div>
+
+<div class="fields">
+
+<div class="field">
+<label>Goal Amount (₹)</label>
+<div class="input-group">
+<span>₹</span>
+<input type="number" id="goalAmount" value="5000000">
+</div>
+<input type="range" id="goalRange" class="range" min="100000" max="50000000" step="100000" value="5000000">
+</div>
+
+<div class="field">
+<label>Years to Goal</label>
+<div class="input-group">
+<span>Years</span>
+<input type="number" id="yearsLeft" value="20">
+</div>
+<input type="range" id="yearsRange" class="range" min="1" max="40" value="20">
+</div>
+
+<div class="field">
+<label>Expected Return (%)</label>
+<div class="input-group">
+<span>%</span>
+<input type="number" id="expectedReturn" value="12">
+</div>
+<input type="range" id="returnRange" class="range" min="0" max="25" step="0.1" value="12">
+</div>
+
+<div class="field">
+<label>Annual Step-up (%)</label>
+<div class="input-group">
+<span>%</span>
+<input type="number" id="stepup" value="0">
+</div>
+<input type="range" id="stepupRange" class="range" min="0" max="50" step="0.5" value="0">
+</div>
+
+</div>
+
+<div class="result-header">
+Your Goal Summary
+<button id="resetBtn">Reset</button>
+</div>
+
+<div class="result-row">
+Monthly SIP Required
+<span class="value" id="monthlySIP">₹0</span>
+</div>
+
+<div class="result-row">
+Total Invested
+<span class="value" id="totalInvested">₹0</span>
+</div>
+
+<div class="result-row">
+Wealth Created
+<span class="value" id="wealthCreated">₹0</span>
+</div>
+
+<div class="chart-container">
+<canvas id="goalChart"></canvas>
+<div class="chart-center" id="centerVal">₹0</div>
+</div>
+
+<div class="table-wrapper" id="yearTable"></div>
+
+</div>
+
+<script>
+
+const goalAmount=document.getElementById('goalAmount');
+const yearsLeft=document.getElementById('yearsLeft');
+const expectedReturn=document.getElementById('expectedReturn');
+const stepup=document.getElementById('stepup');
+
+const goalRange=document.getElementById('goalRange');
+const yearsRange=document.getElementById('yearsRange');
+const returnRange=document.getElementById('returnRange');
+const stepupRange=document.getElementById('stepupRange');
+
+const monthlySIPEl=document.getElementById('monthlySIP');
+const totalInvestedEl=document.getElementById('totalInvested');
+const wealthCreatedEl=document.getElementById('wealthCreated');
+const centerVal=document.getElementById('centerVal');
+const yearTable=document.getElementById('yearTable');
+const resetBtn=document.getElementById('resetBtn');
+
+function fmt(n){ return "₹"+Math.round(n).toLocaleString('en-IN'); }
+
+function updateBar(r){
+let p=(r.value-r.min)/(r.max-r.min)*100;
+r.style.background=`linear-gradient(to right,#000 ${p}%,#e0e0e0 ${p}%)`;
+}
+
+const chart=new Chart(document.getElementById('goalChart'),{
+type:'doughnut',
+data:{labels:['Invested','Gain'],
+datasets:[{data:[0,0],backgroundColor:['#2e7d32','#9ccc65']}]},
+options:{cutout:'70%',plugins:{legend:{display:false}}}
+});
+
+function calculate(){
+
+let goal=+goalAmount.value||0;
+let yrs=+yearsLeft.value||1;
+let annual=+expectedReturn.value/100;
+let monthlyRate=annual/12;
+let months=yrs*12;
+let stepPercent=+stepup.value/100;
+
+let sip;
+
+if(monthlyRate===0){
+sip=goal/months;
+}else{
+sip=goal/(((Math.pow(1+monthlyRate,months)-1)/monthlyRate)*(1+monthlyRate));
+}
+
+let invested=0,future=0,monthly=sip;
+
+let tableHTML="<table><tr><th>Year</th><th>Projected Value (₹)</th></tr>";
+
+for(let y=1;y<=yrs;y++){
+for(let m=1;m<=12;m++){
+future=(future+monthly)*(1+monthlyRate);
+invested+=monthly;
+}
+tableHTML+=`<tr><td>${y}</td><td>${fmt(future)}</td></tr>`;
+monthly*=1+stepPercent;
+}
+
+tableHTML+="</table>";
+
+let gain=future-invested;
+
+monthlySIP.innerHTML=fmt(sip);
+totalInvested.innerHTML=fmt(invested);
+wealthCreated.innerHTML=fmt(gain);
+centerVal.innerHTML=fmt(goal);
+
+chart.data.datasets[0].data=[invested,gain];
+chart.update();
+
+yearTable.innerHTML=tableHTML;
+}
+
+function syncInput(range,input){
+range.addEventListener('input',()=>{
+input.value=range.value;
+updateBar(range);
+calculate();
+resetBtn.style.display='inline-block';
+});
+
+input.addEventListener('input',()=>{
+range.value=input.value;
+updateBar(range);
+calculate();
+resetBtn.style.display='inline-block';
+});
+}
+
+syncInput(goalRange,goalAmount);
+syncInput(yearsRange,yearsLeft);
+syncInput(returnRange,expectedReturn);
+syncInput(stepupRange,stepup);
+
+resetBtn.onclick=()=>{
+goalAmount.value=5000000;
+yearsLeft.value=20;
+expectedReturn.value=12;
+stepup.value=0;
+
+goalRange.value=5000000;
+yearsRange.value=20;
+returnRange.value=12;
+stepupRange.value=0;
+
+document.querySelectorAll('.range').forEach(updateBar);
+calculate();
+resetBtn.style.display='none';
+};
+
+document.querySelectorAll('.range').forEach(updateBar);
+calculate();
+
+</script>
+
+<!-- BACK BUTTON - LEFT ARROW (Same style as scroll top) -->
+<style>
+#backBtn {
+  position: fixed;
+  left: 20px;
+  bottom: 25px;
+  width: 55px;
+  height: 55px;
+  background-color: #f2f2f2;  /* off-white */
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+#backBtn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #000000;      /* BLACK arrow */
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hover effect */
+#backBtn:hover {
+  background-color: #e6e6e6;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+}
+</style>
+
+<a href="https://rethna1.github.io/fintrust110/" id="backBtn" title="Back">
+  <svg viewBox="0 0 24 24">
+    <!-- LEFT POINTING ARROW (same style as scroll button) -->
+    <path d="M15 6l-6 6 6 6" />
+  </svg>
+</a>
+
+</body>
+</html>
